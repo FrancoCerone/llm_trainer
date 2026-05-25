@@ -67,9 +67,7 @@ public class LLMBuiltIterationExecutor extends AbstractIterationExecutor {
                     code);
         }
 
-        Map<String, Object> context = new HashMap<>();
-        context.put("iteration", iteration);
-        context.put("params", params);
+        Map<String, Object> context = buildMvelContext(iteration, params);
 
         try {
             Object raw = MVELExecutorUtil.execute(code, context);

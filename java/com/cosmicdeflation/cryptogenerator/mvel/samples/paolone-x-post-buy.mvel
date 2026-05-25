@@ -1,0 +1,263 @@
+com.cosmicdeflation.cryptogenerator.entity.TradingStrategy strategy = iteration.getTradingStrategy();
+String baseAsset = strategy.getBaseAsset();
+String quoteAsset = strategy.getQuoteAsset();
+com.cosmicdeflation.cryptogenerator.dto.Exchange exchange = com.cosmicdeflation.cryptogenerator.dto.Exchange.valueOf(strategy.getExchange());
+com.cosmicdeflation.cryptogenerator.dto.Market market = com.cosmicdeflation.cryptogenerator.dto.Market.valueOf(strategy.getMarket());
+com.cosmicdeflation.cryptogenerator.enums.IntervalType intervalType = strategy.getIntervalType();
+
+Object screenNameRaw = params.get("xScreenName");
+String xScreenName = "paolone";
+if (screenNameRaw != null) {
+  String sn = String.valueOf(screenNameRaw).trim();
+  if (sn.length() > 0) {
+    xScreenName = sn;
+  }
+}
+
+Object userIdRaw = params.get("xUserId");
+String xUserId = null;
+if (userIdRaw != null) {
+  String uid = String.valueOf(userIdRaw).trim();
+  if (uid.length() > 0) {
+    xUserId = uid;
+  }
+}
+
+Object bearerRaw = params.get("xWebBearer");
+String xWebBearer = "AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA";
+if (bearerRaw != null) {
+  String b = String.valueOf(bearerRaw).trim();
+  if (b.length() > 0) {
+    xWebBearer = b;
+  }
+}
+
+Object userTweetsQidRaw = params.get("xUserTweetsQueryId");
+String userTweetsQueryId = "Ob0lCmufQqqLTwh_Wck5XA";
+if (userTweetsQidRaw != null) {
+  String q = String.valueOf(userTweetsQidRaw).trim();
+  if (q.length() > 0) {
+    userTweetsQueryId = q;
+  }
+}
+
+Object userByScreenQidRaw = params.get("xUserByScreenNameQueryId");
+String userByScreenNameQueryId = "IGgvgiOx4QZndDHuD3x9TQ";
+if (userByScreenQidRaw != null) {
+  String q = String.valueOf(userByScreenQidRaw).trim();
+  if (q.length() > 0) {
+    userByScreenNameQueryId = q;
+  }
+}
+
+java.net.URL activateUrl = new java.net.URL("https://api.x.com/1.1/guest/activate.json");
+java.net.HttpURLConnection activateConn = (java.net.HttpURLConnection) activateUrl.openConnection();
+activateConn.setRequestMethod("POST");
+activateConn.setDoOutput(true);
+activateConn.setRequestProperty("Authorization", "Bearer " + xWebBearer);
+activateConn.setRequestProperty("User-Agent", "CryptoGenerator-LLM-BUILT/1.0");
+java.io.InputStream activateStream = activateConn.getInputStream();
+java.util.Scanner activateScanner = new java.util.Scanner(activateStream, "UTF-8");
+activateScanner.useDelimiter("\\A");
+String activateBody = activateScanner.hasNext() ? activateScanner.next() : "";
+activateScanner.close();
+activateStream.close();
+activateConn.disconnect();
+
+String guestToken = "";
+String guestMarker = "\"guest_token\":\"";
+int guestMarkerPos = activateBody.indexOf(guestMarker);
+if (guestMarkerPos >= 0) {
+  int guestStart = guestMarkerPos + guestMarker.length();
+  int guestEnd = activateBody.indexOf("\"", guestStart);
+  if (guestEnd > guestStart) {
+    guestToken = activateBody.substring(guestStart, guestEnd);
+  }
+}
+
+if (guestToken.length() == 0) {
+  return iteration;
+}
+
+if (xUserId == null) {
+  String userVarsJson = "{\"screen_name\":\"" + xScreenName + "\",\"withSafetyModeUserFields\":true}";
+  String userFeaturesJson = "{\"hidden_profile_subscriptions_enabled\":true,\"rweb_tipjar_consumption_enabled\":true,\"responsive_web_graphql_exclude_directive_enabled\":true,\"verified_phone_label_enabled\":false,\"responsive_web_graphql_timeline_navigation_enabled\":true}";
+  String userVarsEnc = java.net.URLEncoder.encode(userVarsJson, "UTF-8").replace("+", "%20");
+  String userFeaturesEnc = java.net.URLEncoder.encode(userFeaturesJson, "UTF-8").replace("+", "%20");
+  String userLookupUrl = "https://api.x.com/graphql/" + userByScreenNameQueryId + "/UserByScreenName?variables=" + userVarsEnc + "&features=" + userFeaturesEnc;
+  java.net.URL userLookupUrlObj = new java.net.URL(userLookupUrl);
+  java.net.HttpURLConnection userLookupConn = (java.net.HttpURLConnection) userLookupUrlObj.openConnection();
+  userLookupConn.setRequestMethod("GET");
+  userLookupConn.setRequestProperty("Authorization", "Bearer " + xWebBearer);
+  userLookupConn.setRequestProperty("x-guest-token", guestToken);
+  userLookupConn.setRequestProperty("User-Agent", "CryptoGenerator-LLM-BUILT/1.0");
+  java.io.InputStream userLookupStream = userLookupConn.getInputStream();
+  java.util.Scanner userLookupScanner = new java.util.Scanner(userLookupStream, "UTF-8");
+  userLookupScanner.useDelimiter("\\A");
+  String userLookupBody = userLookupScanner.hasNext() ? userLookupScanner.next() : "";
+  userLookupScanner.close();
+  userLookupStream.close();
+  userLookupConn.disconnect();
+  String userRestMarker = "\"rest_id\":\"";
+  int userRestPos = userLookupBody.indexOf(userRestMarker);
+  if (userRestPos >= 0) {
+    int userRestStart = userRestPos + userRestMarker.length();
+    int userRestEnd = userLookupBody.indexOf("\"", userRestStart);
+    if (userRestEnd > userRestStart) {
+      xUserId = userLookupBody.substring(userRestStart, userRestEnd);
+    }
+  }
+}
+
+String latestTweetId = null;
+if (xUserId != null) {
+  String tweetsVarsJson = "{\"userId\":\"" + xUserId + "\",\"count\":20,\"includePromotedContent\":false,\"withQuickPromoteEligibilityTweetFields\":false,\"withVoice\":false}";
+  String tweetsFeaturesJson = "{\"rweb_tipjar_consumption_enabled\":true,\"responsive_web_graphql_exclude_directive_enabled\":true,\"verified_phone_label_enabled\":false,\"creator_subscriptions_tweet_preview_api_enabled\":true,\"responsive_web_graphql_timeline_navigation_enabled\":true,\"responsive_web_graphql_skip_user_profile_image_extensions_enabled\":false,\"communities_web_enable_tweet_community_results_fetch\":true,\"c9s_tweet_anatomy_moderation_badge_enabled\":true,\"articles_preview_enabled\":true}";
+  String tweetsVarsEnc = java.net.URLEncoder.encode(tweetsVarsJson, "UTF-8").replace("+", "%20");
+  String tweetsFeaturesEnc = java.net.URLEncoder.encode(tweetsFeaturesJson, "UTF-8").replace("+", "%20");
+  String tweetsUrl = "https://api.x.com/graphql/" + userTweetsQueryId + "/UserTweets?variables=" + tweetsVarsEnc + "&features=" + tweetsFeaturesEnc;
+  java.net.URL tweetsUrlObj = new java.net.URL(tweetsUrl);
+  java.net.HttpURLConnection tweetsConn = (java.net.HttpURLConnection) tweetsUrlObj.openConnection();
+  tweetsConn.setRequestMethod("GET");
+  tweetsConn.setRequestProperty("Authorization", "Bearer " + xWebBearer);
+  tweetsConn.setRequestProperty("x-guest-token", guestToken);
+  tweetsConn.setRequestProperty("User-Agent", "CryptoGenerator-LLM-BUILT/1.0");
+  java.io.InputStream tweetsStream = tweetsConn.getInputStream();
+  java.util.Scanner tweetsScanner = new java.util.Scanner(tweetsStream, "UTF-8");
+  tweetsScanner.useDelimiter("\\A");
+  String tweetsBody = tweetsScanner.hasNext() ? tweetsScanner.next() : "";
+  tweetsScanner.close();
+  tweetsStream.close();
+  tweetsConn.disconnect();
+  String entryMarker = "\"entryId\":\"tweet-";
+  int entryPos = tweetsBody.indexOf(entryMarker);
+  if (entryPos >= 0) {
+    int idStart = entryPos + entryMarker.length();
+    int idEnd = tweetsBody.indexOf("\"", idStart);
+    if (idEnd > idStart) {
+      latestTweetId = tweetsBody.substring(idStart, idEnd);
+    }
+  }
+}
+
+Integer latestTweetCount = null;
+String vxUrl = "https://api.vxtwitter.com/" + xScreenName;
+java.net.URL vxUrlObj = new java.net.URL(vxUrl);
+java.net.HttpURLConnection vxConn = (java.net.HttpURLConnection) vxUrlObj.openConnection();
+vxConn.setRequestMethod("GET");
+vxConn.setRequestProperty("User-Agent", "CryptoGenerator-LLM-BUILT/1.0");
+java.io.InputStream vxStream = vxConn.getInputStream();
+java.util.Scanner vxScanner = new java.util.Scanner(vxStream, "UTF-8");
+vxScanner.useDelimiter("\\A");
+String vxBody = vxScanner.hasNext() ? vxScanner.next() : "";
+vxScanner.close();
+vxStream.close();
+vxConn.disconnect();
+String countMarker = "\"tweet_count\":";
+int countPos = vxBody.indexOf(countMarker);
+if (countPos >= 0) {
+  int countStart = countPos + countMarker.length();
+  int countEnd = countStart;
+  while (countEnd < vxBody.length()) {
+    char ch = vxBody.charAt(countEnd);
+    if (ch < '0' || ch > '9') {
+      break;
+    }
+    countEnd = countEnd + 1;
+  }
+  if (countEnd > countStart) {
+    latestTweetCount = Integer.valueOf(vxBody.substring(countStart, countEnd));
+  }
+}
+
+Object lastTweetIdRaw = params.get("lastPaoloneTweetId");
+String lastTweetId = lastTweetIdRaw == null ? null : String.valueOf(lastTweetIdRaw);
+Object lastTweetCountRaw = params.get("lastPaoloneTweetCount");
+Integer lastTweetCount = null;
+if (lastTweetCountRaw != null) {
+  lastTweetCount = Integer.valueOf(String.valueOf(lastTweetCountRaw));
+}
+
+boolean initialized = lastTweetId != null || lastTweetCount != null;
+boolean newPost = false;
+String triggerKey = null;
+
+if (latestTweetId != null && latestTweetId.length() > 0) {
+  if (lastTweetId == null) {
+    params.put("lastPaoloneTweetId", latestTweetId);
+  } else if (!latestTweetId.equals(lastTweetId)) {
+    newPost = true;
+    triggerKey = latestTweetId;
+    params.put("lastPaoloneTweetId", latestTweetId);
+  }
+}
+
+if (!newPost && latestTweetCount != null) {
+  if (lastTweetCount == null) {
+    params.put("lastPaoloneTweetCount", latestTweetCount);
+  } else if (latestTweetCount.intValue() > lastTweetCount.intValue()) {
+    newPost = true;
+    triggerKey = "count-" + latestTweetCount;
+    params.put("lastPaoloneTweetCount", latestTweetCount);
+  }
+}
+
+if (!initialized) {
+  return iteration;
+}
+
+if (!newPost) {
+  return iteration;
+}
+
+Object lastBuyKeyRaw = params.get("lastBuyPaolonePostKey");
+String lastBuyKey = lastBuyKeyRaw == null ? null : String.valueOf(lastBuyKeyRaw);
+if (lastBuyKey != null && triggerKey != null && lastBuyKey.equals(triggerKey)) {
+  return iteration;
+}
+
+java.util.Optional candleOpt = candleStickService.getCandleStick(iteration.getTimeOfIteration(), baseAsset, quoteAsset, exchange, market, intervalType);
+if (candleOpt == null || !candleOpt.isPresent()) {
+  iteration.setStatus(com.cosmicdeflation.cryptogenerator.entity.StrategyIteration.IterationStatus.CANDLESTICK_MISSING);
+  return iteration;
+}
+
+com.cosmicdeflation.cryptogenerator.dto.CandleStickDto candleStick = candleOpt.get();
+com.cosmicdeflation.cryptogenerator.dto.Decimal closePrice = candleStick.getClose();
+
+Object leverRaw = params.get("leverRate");
+Integer lever = 1;
+if (leverRaw != null) {
+  lever = Integer.valueOf(String.valueOf(leverRaw));
+}
+
+Object positionSideRaw = params.get("positionSide");
+com.cosmicdeflation.cryptogenerator.dto.PositionSide positionSide = null;
+if (positionSideRaw != null) {
+  String ps = String.valueOf(positionSideRaw).trim();
+  if (ps.length() > 0) {
+    positionSide = com.cosmicdeflation.cryptogenerator.dto.PositionSide.valueOf(ps);
+  }
+}
+
+com.cosmicdeflation.cryptogenerator.dto.Decimal quantity = quantityCalculationService.calculateBaseAssetQuantity(strategy, candleStick);
+
+com.cosmicdeflation.cryptogenerator.dto.request.CreateNewOrder orderRequest = com.cosmicdeflation.cryptogenerator.dto.request.CreateNewOrder.builder()
+  .exchange(exchange)
+  .baseAsset(baseAsset)
+  .quoteAsset(quoteAsset)
+  .orderSide(com.cosmicdeflation.cryptogenerator.dto.OrderSide.BUY)
+  .positionSide(positionSide)
+  .type(com.cosmicdeflation.cryptogenerator.dto.OrderType.MARKET)
+  .leverRate(lever.intValue())
+  .quantity(quantity)
+  .price(closePrice)
+  .simulation(strategy.isSimulation())
+  .market(market)
+  .build();
+
+com.cosmicdeflation.cryptogenerator.dto.OrderDto order = orderService.createOrder(strategy, orderRequest);
+tradeService.openTrade(order);
+params.put("lastBuyPaolonePostKey", triggerKey);
+
+iteration

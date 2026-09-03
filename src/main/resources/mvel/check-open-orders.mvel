@@ -1,0 +1,33 @@
+import com.cosmicdeflation.cryptogenerator.entity.TradingStrategy;
+import com.cosmicdeflation.cryptogenerator.entity.Order;
+import com.cosmicdeflation.cryptogenerator.specification.OrderFilterCriteria;
+import com.cosmicdeflation.cryptogenerator.dto.OrderDto;
+import java.util.List;
+
+TradingStrategy strategy = iteration.getTradingStrategy();
+
+OrderFilterCriteria criteria = OrderFilterCriteria.builder()
+    .tradingStrategy(strategy)
+    .status(Order.Status.NEW)
+    .build();
+
+List openOrders = orderService.findOrders(criteria);
+
+int openCount = openOrders.size();
+
+if (openCount > 0) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("Found " + openCount + " open order(s): ");
+    for (int i = 0; i < openCount; i++) {
+        OrderDto o = (OrderDto) openOrders.get(i);
+        sb.append("[id=" + o.getId() + " side=" + o.getSide() + " price=" + o.getPrice() + " qty=" + o.getOriginalQuantity() + "]");
+        if (i < openCount - 1) {
+            sb.append(", ");
+        }
+    }
+    iterationLogs.log(sb.toString());
+    return iteration;
+} else {
+    iterationLogs.nothing("No open orders found for strategy id=" + strategy.getId());
+    return iteration;
+}
